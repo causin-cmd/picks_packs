@@ -14,10 +14,12 @@ Actions: no depende de Claude ni de un PC prendido.
 
 ## Reglas
 
-`productividad_calc.py` es una copia exacta del módulo del dashboard CPO D2C
-(Productividad Producción). Si allá cambia una regla, copiar el archivo de nuevo acá.
-Validado el 21-oct-2026: turnos 18–20 oct idénticos al CPO (55 registros operario-turno,
-0 diferencias en picks, packs y horas).
+`productividad_calc.py` es una copia del módulo del dashboard CPO D2C (Productividad
+Producción) con UNA diferencia: aquí los packs se cuentan por pedido (order_id distintos por
+turno; un pedido despachado en varias cajas cuenta una vez), y en el CPO por bulto. Desde el
+4-dic-2026, a pedido de operaciones; el histórico oct–dic se recalculó con esa regla.
+Todo lo demás (picks, sesiones, horas, turnos) es idéntico: si cambia allá, copiar el
+archivo de nuevo y volver a aplicar ese cambio.
 
 ## Piezas
 

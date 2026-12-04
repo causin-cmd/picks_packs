@@ -5,7 +5,11 @@ Calcula productividad por operario, bodega y turno.
 Definiciones:
   picks     = cantidad de pedidos pickeados (distinct order_id+tote_id)
   picks_uds = unidades pickeadas (sum picked_quantity)
-  packs     = cantidad de pedidos empacados (count de filas en packs file)
+  packs     = cantidad de pedidos empacados: order_id distintos por turno (un pedido en
+              varias cajas cuenta una vez). Sin order_id, cuenta filas (bultos).
+
+DIFERENCIA CON EL CPO (desde 2026-12-04, a pedido del usuario): en el dashboard CPO los
+packs se cuentan por bulto (una fila por caja). Aquí, por pedido. El resto es idéntico.
   packs_uds = unidades empacadas (sum total_items)
   hours     = ventana activa del día (max_ts - min_ts) - 1hr colación,
                mínimo 0.25hr. Solo descuenta colación si la ventana > 5hrs.
@@ -182,10 +186,11 @@ def build_sessions(picks_df, packs_df):
         # ShipHero entrega order_tote+picked_quantity; Gmail entrega id+total_items
         _pa_id_col  = "order_tote" if "order_tote" in pa.columns else "id"
         _pa_uds_col = "picked_quantity" if "picked_quantity" in pa.columns and "total_items" not in pa.columns else "total_items"
+        _pa_agg = ("order_id", "nunique") if "order_id" in pa.columns else (_pa_id_col, "count")
         packs_daily = (
             pa.groupby(keys)
             .agg(
-                packs=(_pa_id_col, "count"),
+                packs=_pa_agg,
                 packs_uds=(_pa_uds_col, "sum"),
                 ts_min=("created_at", "min"),
                 ts_max=("created_at", "max"),

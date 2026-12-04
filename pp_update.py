@@ -23,6 +23,7 @@ En el PC, sin esas variables, usa shiphero_picks_packs.py de la carpeta del CPO 
 Uso:
   python pp_update.py            # respeta la ventana horaria (para el cron)
   python pp_update.py --force    # corre a cualquier hora
+  python pp_update.py --force --desde=2026-10-01   # recalcula desde esa fecha
 """
 import base64, json, os, sys, time
 from datetime import date, datetime, timedelta
@@ -66,7 +67,7 @@ query($df:ISODateTime,$dt:ISODateTime,$after:String){
   packs_per_day(date_from:$df, date_to:$dt){
     data(first:1000, after:$after){
       pageInfo{hasNextPage endCursor}
-      edges{node{id user_first_name user_last_name warehouse_id total_items created_at}}
+      edges{node{id order_id user_first_name user_last_name warehouse_id total_items created_at}}
     }
   }
 }"""
@@ -173,6 +174,7 @@ def fetch(d0, d1):
     if not pa.empty:
         pa = pd.DataFrame({
             "id":              pa["id"].map(_decode_id),
+            "order_id":        pa["order_id"].map(_decode_id),
             "user_first_name": pa["user_first_name"].fillna(""),
             "user_last_name":  pa["user_last_name"].fillna(""),
             "warehouse_id":    pa["warehouse_id"].map(_decode_id).astype("int64"),
@@ -225,10 +227,12 @@ def hourly(pk, pa, days):
     if not pa.empty:
         p = pa[pa["shift_date"].isin(days)].copy()
         p["hour"] = p["created_at"].dt.hour
-        for (d, wh, h), g in p.groupby(["shift_date", "warehouse_id", "hour"]):
-            b = bucket(d, wh, h)
-            b[3] += len(g)
-            b[5] += int(g["total_items"].sum())
+        # Un pedido empacado cuenta en la hora de su primera caja de cada turno (igual que la tabla)
+        first = p.sort_values("created_at").drop_duplicates(["session", "order_id"])
+        for (d, wh, h), n in first.groupby(["shift_date", "warehouse_id", "hour"]).size().items():
+            bucket(d, wh, h)[3] += int(n)
+        for (d, wh, h), n in p.groupby(["shift_date", "warehouse_id", "hour"])["total_items"].sum().items():
+            bucket(d, wh, h)[5] += int(n)
     out = {}
     for (d, _, _), row in sorted(acc.items()):
         out.setdefault(d, []).append(row)
@@ -277,6 +281,9 @@ def main():
         desde = max(min(desde, prev), today - timedelta(days=MAX_DIAS_RECUPERAR))
     else:
         desde = today.replace(day=1)
+    for a in sys.argv:
+        if a.startswith("--desde="):
+            desde = date.fromisoformat(a.split("=", 1)[1])
     # Un día extra antes: los turnos que empiezan la noche anterior y la hora de México
     fetch_from = desde - timedelta(days=1)
 
