@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Actualiza data/data.json del dashboard Picks & Packs (bodegas eDarkstore) desde la API
-de ShipHero. Lo corre GitHub Actions cada hora 9:30-18:30 (hora Chile); no depende de
+de ShipHero. Lo corre el cron de GitHub Actions (en la práctica 1-2 veces al día); no depende de
 Claude ni de un PC.
 
 Reglas: productividad_calc.py es una COPIA EXACTA del módulo del dashboard CPO D2C, así que
@@ -21,8 +21,7 @@ Credenciales: variables de entorno SHIPHERO_USERNAME y SHIPHERO_PASSWORD (secret
 En el PC, sin esas variables, usa shiphero_picks_packs.py de la carpeta del CPO (keyring).
 
 Uso:
-  python pp_update.py            # respeta la ventana horaria (para el cron)
-  python pp_update.py --force    # corre a cualquier hora
+  python pp_update.py            # actualiza (el cron; --force se acepta y no cambia nada)
   python pp_update.py --force --desde=2026-10-01   # recalcula desde esa fecha
 """
 import base64, json, os, sys, time
@@ -43,10 +42,8 @@ EXCLUIDAS = {84853, 73365}  # Liquidos B2B, Vitacura: igual que Productividad Pr
 MESES_GUARDADOS = 3          # mes actual + 2 anteriores para la vista Semana/Mes
 MAX_DIAS_RECUPERAR = 31
 
-# El cron de GitHub corre a los :30 de 12 a 22 UTC (cubre horario de verano e invierno);
-# esta ventana descarta las corridas que caen fuera de 9:30-18:30 Chile. Holgada porque
-# GitHub a veces atrasa el cron varios minutos.
-VENTANA = ((9, 0), (19, 25))
+# Sin ventana horaria (desde 4-dic-2026): el cron de GitHub llega con horas de atraso y
+# solo 1-2 veces al día, así que toda corrida que llegue actualiza, a la hora que sea.
 
 AUTH_URL = "https://public-api.shiphero.com/auth/token"
 GQL_URL = "https://public-api.shiphero.com/graphql"
@@ -266,12 +263,6 @@ def load_data():
 
 def main():
     now = datetime.now(CL)
-    if "--force" not in sys.argv:
-        hm = (now.hour, now.minute)
-        if not (VENTANA[0] <= hm < VENTANA[1]):
-            log(f"Fuera de la ventana 9:30-18:30 Chile ({now:%H:%M}); no se actualiza.")
-            return
-
     data = load_data()
     today = now.date()
     desde = today - timedelta(days=1)

@@ -1,7 +1,8 @@
 # Picks & Packs · Bodegas eDarkstore
 
 Dashboard de productividad de picking y packing para los equipos de bodega, con datos de la
-API de ShipHero. Se actualiza solo cada hora entre 9:30 y 18:30 (hora Chile) con GitHub
+API de ShipHero. Se actualiza solo con el cron de GitHub Actions (programado cada hora, pero GitHub
+lo corre en la práctica 1-2 veces al día, a cualquier hora; cada corrida actualiza). Con GitHub
 Actions: no depende de Claude ni de un PC prendido.
 
 ## Links
@@ -29,7 +30,7 @@ archivo de nuevo y volver a aplicar ese cambio.
   sep–oct rellenado desde la caché del CPO, sin los días donde la caché no cuadra con la tabla).
 - `index.html` — la página (estática, lee `data/data.json`).
 - `.github/workflows/update.yml` — cron horario (copia de referencia: `workflow_update.yml`). Ejecutar a mano: pestaña Actions →
-  "Actualizar picks y packs" → Run workflow.
+  "Actualizar picks y packs" → Run workflow (para tener datos al minuto).
 - Secrets del repo: `SHIPHERO_USERNAME`, `SHIPHERO_PASSWORD`. Si se cambia la clave de
   ShipHero, actualizarla en Settings → Secrets and variables → Actions.
 
